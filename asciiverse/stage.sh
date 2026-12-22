@@ -8,7 +8,7 @@
 set -eu
 rm -rf stage
 mkdir -p stage/lib
-cp unangband stage/
+if [ -f unangband.exe ]; then cp unangband.exe stage/; else cp unangband stage/; fi
 for d in edit file help info pref; do
   cp -R "lib/$d" stage/lib/
 done

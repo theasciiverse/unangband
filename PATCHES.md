@@ -31,6 +31,17 @@ ours.
   created with any missing parents. Built with `PRIVATE_USER_PATHS`, it
   also holds the `scores`, `bone`, `data` (the compiled `.raw` files)
   and `save` folders, so nothing is written into `lib`.
+- **Windows console edition** (`src/main.c`, `src/init2.c`,
+  `src/main-gcu.c`, since v0.7.0-pre1-11-av.4): upstream's
+  `WIN32_CONSOLE_MODE` (the curses frontend in the Windows console
+  through PDCurses) now builds and finds its paths. `main.c`'s `main()`
+  is compiled under `WINDOWS` in that mode; the `lib` folder is found
+  beside the `.exe` through `GetModuleFileNameA()`; the player's folder
+  is `%APPDATA%\unangband` (our state-folder code, which is under
+  `PRIVATE_USER_PATH` on Unix, also runs in that mode; `mkdir()` there
+  takes no mode and the folder walk accepts `\`); and `main-gcu.c`
+  skips `<term.h>` and its one terminfo lookup, which PDCurses lacks
+  (`loaded_terminfo` is false, as on a terminal with no entry).
 
 ## Build settings
 
@@ -39,6 +50,14 @@ module switched off (`SYS_x11=`), the curses frontend against ncursesw
 (the system curses on macOS), and `-DPRIVATE_USER_PATHS`. Linux builds
 are fully static in Alpine (musl, static ncurses); they read the
 system's terminfo.
+
+Windows x64 and ARM64 (since v0.7.0-pre1-11-av.4): the same Makefile in
+MSYS2 (UCRT64 gcc for x64, CLANGARM64 clang for ARM64), the curses module
+pointed at PDCurses 3.9 (`asciiverse/win-pdcurses.sh`, pinned, wide
+characters and UTF-8) with `WIN32_CONSOLE_MODE`, linked statically; the
+archive is a zip with `unangband.exe` beside `lib`. macOS builds both
+architectures on the Intel runner (arm64 runners were often not
+available).
 
 The game checks its data at every start and prints what it finds to
 standard error ("Warning: Guardian ... wimpy"). That is upstream's own
@@ -59,15 +78,14 @@ log.
   (best of several takes).
 - `asciiverse/unangband.toml`, `asciiverse/unangband.md`: the catalog
   manifest and store page, as drafts for hub.
-- `.github/workflows/asciiverse-release.yml`: builds the Linux and macOS
-  archives on a `*-av.*` tag.
+- `asciiverse/win-pdcurses.sh`: PDCurses for the Windows build.
+- `.github/workflows/asciiverse-release.yml`: builds the Linux, macOS and
+  Windows archives on a `*-av.*` tag.
 - `CLAUDE.md`, this file; `.gitignore` leaves out `stage/` and the
   built program.
 
 ## Not built
 
-- Windows: upstream builds a GUI frontend (`main-win.c`) with
-  `Makefile.cyg`. A Windows console build would need PDCurses and a
-  Windows branch of the path change, and has not been tried.
+- Upstream's Windows GUI frontend (`main-win.c`).
 - X11, GTK, SDL and sound.
 

@@ -17,11 +17,12 @@
  */
 
 
-#if !defined(MACINTOSH) && !defined(WINDOWS) && !defined(RISCOS)
+/* Asciiverse: the Windows console edition (WIN32_CONSOLE_MODE) has it too */
+#if !defined(MACINTOSH) && (!defined(WINDOWS) || defined(WIN32_CONSOLE_MODE)) && !defined(RISCOS)
 
 #include "main.h"
 
-#if defined(SET_UID) || defined(PRIVATE_USER_PATH)
+#if defined(SET_UID) || defined(PRIVATE_USER_PATH) || defined(WIN32_CONSOLE_MODE)
 #include <limits.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -160,7 +161,7 @@ extern unsigned _ovrbuffer = 0x1500;
  * to leave enough space for the path separator, directory, and
  * filenames.
  */
-#if defined(SET_UID) || defined(PRIVATE_USER_PATH)
+#if defined(SET_UID) || defined(PRIVATE_USER_PATH) || defined(WIN32_CONSOLE_MODE)
 /*
  * Asciiverse: find a lib folder beside the running program and put its
  * path, ending in a separator, in buf.  The program is found through
@@ -168,6 +169,11 @@ extern unsigned _ovrbuffer = 0x1500;
  * symbolic link to it (av's ~/.local/bin link) still leads to the real
  * folder.  Leaves buf alone when there is none.
  */
+#ifdef WIN32_CONSOLE_MODE
+/* Asciiverse: declared here to keep <windows.h> out of this file */
+__declspec(dllimport) unsigned long __stdcall GetModuleFileNameA(void *,
+	char *, unsigned long);
+#endif
 static void lib_beside_program(char *buf, size_t len)
 {
 	char exe[PATH_MAX];
@@ -176,7 +182,20 @@ static void lib_beside_program(char *buf, size_t len)
 	struct stat st;
 	char *slash;
 
-#ifdef __APPLE__
+#ifdef WIN32_CONSOLE_MODE
+	/* Asciiverse: Windows, the folder of the running .exe */
+	unsigned long n = GetModuleFileNameA(NULL, exe, sizeof(exe));
+
+	(void)real;
+	if (n == 0 || n >= sizeof(exe)) return;
+	slash = strrchr(exe, '\\');
+	if (!slash) return;
+	*slash = '\0';
+	strnfmt(probe, sizeof(probe), "%s\\lib\\edit", exe);
+	if (stat(probe, &st) != 0 || !S_ISDIR(st.st_mode)) return;
+	strnfmt(buf, len, "%s\\lib\\", exe);
+	return;
+#elif defined(__APPLE__)
 	uint32_t size = sizeof(exe);
 
 	if (_NSGetExecutablePath(exe, &size) != 0) return;
@@ -220,7 +239,7 @@ static void init_stuff(void)
 	/* Use the angband_path, or a default */
 	my_strcpy(path, tail ? tail : DEFAULT_PATH, sizeof(path));
 
-#if defined(SET_UID) || defined(PRIVATE_USER_PATH)
+#if defined(SET_UID) || defined(PRIVATE_USER_PATH) || defined(WIN32_CONSOLE_MODE)
 	/*
 	 * Asciiverse: without ANGBAND_PATH, read the game data from the lib
 	 * folder beside the running program when there is one, as in an av
@@ -477,7 +496,7 @@ int main(int argc, char *argv[])
 
 #endif /* SET_UID */
 
-#ifdef PRIVATE_USER_PATH
+#if (defined(PRIVATE_USER_PATH) || defined(WIN32_CONSOLE_MODE)) /* Asciiverse: Windows too */
 
 	/* Create a directory for the users files. */
 	create_user_dirs();

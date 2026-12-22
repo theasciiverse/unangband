@@ -81,7 +81,7 @@ void init_file_paths(char *path)
 {
 	char *tail;
 
-#ifdef PRIVATE_USER_PATH
+#if (defined(PRIVATE_USER_PATH) || defined(WIN32_CONSOLE_MODE)) /* Asciiverse: Windows too */
 	char dirpath[1024];
 	char buf[1024];
 #endif
@@ -158,7 +158,7 @@ void init_file_paths(char *path)
 	strcpy(tail, "pref");
 	ANGBAND_DIR_PREF = string_make(path);
 
-#ifdef PRIVATE_USER_PATH
+#if (defined(PRIVATE_USER_PATH) || defined(WIN32_CONSOLE_MODE)) /* Asciiverse: Windows too */
 	/* Asciiverse: the player's folder is in the state folder */
 	(void)dirpath;
 	user_state_path(buf, sizeof(buf));
@@ -266,7 +266,13 @@ void init_file_paths(char *path)
 
 }
 
-#ifdef PRIVATE_USER_PATH
+#if (defined(PRIVATE_USER_PATH) || defined(WIN32_CONSOLE_MODE)) /* Asciiverse: Windows too */
+
+#ifdef WIN32_CONSOLE_MODE
+/* Asciiverse: Windows' mkdir() takes no mode */
+# include <direct.h>
+# define mkdir(path, mode) _mkdir(path)
+#endif
 
 /*
  * Create an ".angband/" directory in the users home directory.
@@ -281,6 +287,16 @@ void init_file_paths(char *path)
  */
 void user_state_path(char *buf, size_t max)
 {
+#ifdef WIN32_CONSOLE_MODE
+	/* Asciiverse: in the Windows console edition, %APPDATA%\unangband */
+	cptr appdata = getenv("APPDATA");
+
+	if (appdata && appdata[0])
+	{
+		path_build(buf, max, appdata, "unangband");
+		return;
+	}
+#endif
 	cptr xdg = getenv("XDG_STATE_HOME");
 	cptr home = getenv("HOME");
 	char base[1024];
@@ -305,10 +321,12 @@ static void make_dirs(char *path)
 
 	for (p = path + 1; *p; p++)
 	{
-		if (*p != '/') continue;
+		char sep = *p;
+
+		if (sep != '/' && sep != '\\') continue;
 		*p = '\0';
 		mkdir(path, 0700);
-		*p = '/';
+		*p = sep;
 	}
 	mkdir(path, 0700);
 }

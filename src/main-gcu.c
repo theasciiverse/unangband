@@ -45,7 +45,10 @@
 # include <curses.h>
 #endif
 
+/* Asciiverse: PDCurses has no terminfo (the Windows console edition) */
+#ifndef WIN32_CONSOLE_MODE
 #include <term.h>
+#endif
 
 #undef term
 
@@ -954,7 +957,11 @@ errr init_gcu(int argc, char **argv)
 
 	/* Initialize info about terminal capabilities */
 	termtype = getenv("TERM");
+#ifdef WIN32_CONSOLE_MODE
+	loaded_terminfo = FALSE;
+#else
 	loaded_terminfo = termtype && tgetent(0, termtype) == 1;
+#endif
 
 	/* Let's learn about our terminal */
 	use_alt_charset = loaded_terminfo && tgetstr("acs_chars", NULL);

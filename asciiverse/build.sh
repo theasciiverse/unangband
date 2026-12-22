@@ -11,6 +11,22 @@
 # (options, saves, scores, bones and the compiled data files) in
 # $XDG_STATE_HOME/unangband (PATCHES.md).
 set -eu
+if [ -n "${MSYSTEM:-}" ]; then
+  # Windows (MSYS2): upstream's console edition (WIN32_CONSOLE_MODE, the
+  # curses frontend against PDCurses, asciiverse/win-pdcurses.sh), with
+  # upstream's Makefile.std, no X11, linked statically.
+  sh asciiverse/win-pdcurses.sh
+  pdc=$(cygpath -m "$PWD/build/pdcurses")
+  make -C src -f Makefile.std clean >/dev/null 2>&1 || true
+  make -C src -f Makefile.std -j"$(nproc)" EXE=unangband.exe X11OBJS= \
+    CC="${CC:-cc}" SYS_x11= \
+    "SYS_gcu=-DUSE_GCU -DWIN32_CONSOLE_MODE -DPDC_WIDE -DPDC_FORCE_UTF8 -I$pdc $pdc/pdcurses.a" \
+    "INCLUDES=-I. -std=gnu11 -DPRIVATE_USER_PATHS" \
+    LDFLAGS=-static unangband.exe >/dev/null
+  cp src/unangband.exe unangband.exe
+  strip unangband.exe
+  exit 0
+fi
 if [ -f /etc/alpine-release ]; then
   apk add --no-cache build-base ncurses-dev ncurses-static >/dev/null
   ldflags="-static"
