@@ -964,7 +964,11 @@ errr init_gcu(int argc, char **argv)
 #endif
 
 	/* Let's learn about our terminal */
+#ifdef WIN32_CONSOLE_MODE
+	use_alt_charset = FALSE;
+#else
 	use_alt_charset = loaded_terminfo && tgetstr("acs_chars", NULL);
+#endif
 
 	/* Parse args */
 	for (i = 1; i < argc; i++)

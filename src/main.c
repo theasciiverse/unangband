@@ -205,6 +205,7 @@ static void lib_beside_program(char *buf, size_t len)
 	if (n <= 0) return;
 	exe[n] = '\0';
 #endif
+#ifndef WIN32_CONSOLE_MODE
 	if (!realpath(exe, real)) return;
 	slash = strrchr(real, '/');
 	if (!slash) return;
@@ -213,6 +214,7 @@ static void lib_beside_program(char *buf, size_t len)
 	strnfmt(probe, sizeof(probe), "%s/lib/edit", real);
 	if (stat(probe, &st) != 0 || !S_ISDIR(st.st_mode)) return;
 	strnfmt(buf, len, "%s/lib/", real);
+#endif
 }
 #endif
 
